@@ -11,7 +11,7 @@ flowchart TD
     J["Jira ticket<br/>acceptance criteria"] --> C1
 
     subgraph impl ["1 · Implement"]
-        C1["Coding agent<br/>implements the ticket, runs tests,<br/>opens the PR"]
+        C1["Coding agent<br/>test-first: failing test per criterion,<br/>implement until green, refactor,<br/>opens the PR"]
     end
 
     C1 -->|"PR + exact SHA"| R1
@@ -23,7 +23,7 @@ flowchart TD
     R1 -->|"one comment per finding"| C2
 
     subgraph fix ["3 · Address review comments"]
-        C2["Coding agent<br/>decides each finding:<br/>Fix · Already addressed · Defer ·<br/>Disagree · Clarify<br/>replies in each thread"]
+        C2["Coding agent<br/>decides each finding:<br/>Fix · Already addressed · Defer ·<br/>Disagree · Clarify<br/>fixes test-first, replies in each thread"]
     end
 
     C2 -->|"revised SHA"| R2
@@ -41,7 +41,7 @@ flowchart TD
 
 | Step | Agent | Hands off |
 | --- | --- | --- |
-| 1. Implement | [Coding](coding-agent/SKILL.md) | Ticket, PR link, base SHA, candidate SHA, validation results |
+| 1. Implement | [Coding](coding-agent/SKILL.md) | Ticket, PR link, base SHA, candidate SHA, test-first evidence, validation results |
 | 2. Review | [Code review](code-review-agent/REVIEW.md) | One finding per inline thread, reviewed SHA |
 | 3. Address comments | [Coding](coding-agent/SKILL.md) | A decision and reply per finding, revised SHA |
 | 4. Re-review | [Code review](code-review-agent/REVIEW.md) | A verdict per thread, remaining blockers |
@@ -78,13 +78,15 @@ The prompt loads a checklist for each stack in the diff. Attach the relevant che
 
 The [coding skill](coding-agent/SKILL.md) implements one ticket using the language, supported versions, and toolchain of the affected component. It also supports changes spanning multiple languages.
 
-Copy `coding-agent/SKILL.md` into the target project at the path below. Keep `coding` as the installed skill folder name. Codex and Antigravity can share one project copy.
+It works test-driven. For each acceptance criterion it writes a failing test, confirms it fails for the right reason, writes the smallest change that makes it pass, and refactors. Bug fixes start with a regression test that reproduces the bug, and the agent proves the test fails again when the fix is reverted. The PR carries a **Test-first evidence** table with the red and green runs, which the reviewer checks. [testing.md](coding-agent/testing.md) holds the per-stack rules for writing tests: Go table tests, `terraform test` with mocked providers, `helm unittest` suites, Vault policy assertions, and Python, TypeScript, and Java defaults.
+
+Copy `coding-agent/SKILL.md` and `coding-agent/testing.md` into the target project at the path below. Keep `coding` as the installed skill folder name. Codex and Antigravity can share one project copy.
 
 | Assistant | Path in the target project | On-demand invocation |
 | --- | --- | --- |
-| Codex | `.agents/skills/coding/SKILL.md` | `$coding Implement issue #123.` |
-| Claude Code | `.claude/skills/coding/SKILL.md` | `/coding Implement issue #123.` |
-| Antigravity | `.agents/skills/coding/SKILL.md` | `/coding Implement issue #123.` |
+| Codex | `.agents/skills/coding/` (`SKILL.md` + `testing.md`) | `$coding Implement issue #123.` |
+| Claude Code | `.claude/skills/coding/` (`SKILL.md` + `testing.md`) | `/coding Implement issue #123.` |
+| Antigravity | `.agents/skills/coding/` (`SKILL.md` + `testing.md`) | `/coding Implement issue #123.` |
 
 [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Claude Code skills](https://code.claude.com/docs/en/skills) · [Antigravity skills](https://antigravity.google/docs/skills)
 

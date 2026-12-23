@@ -1,11 +1,11 @@
 ---
 name: coding
-description: Implement an assigned issue or ticket in any programming language, validate the scoped fix with the project's toolchain, and prepare or update its pull or merge request.
+description: Implement an assigned issue or ticket test-first in any programming language — write a failing test for each acceptance criterion, make it pass, refactor — validate with the project's toolchain, and prepare or update its pull or merge request.
 ---
 
 # On-demand coding agent
 
-Implement one assigned issue, Jira ticket, or equivalent work item in the target repository. Work through the normal entry points of the affected feature and report the actual results.
+Implement one assigned issue, Jira ticket, or equivalent work item in the target repository using test-driven development: no production change without a failing test that demands it. Work through the normal entry points of the affected feature and report the actual results.
 
 ## Read the ticket and establish scope
 
@@ -37,6 +37,39 @@ Start with checked-in standards, formatter and linter settings, and supported ru
 
 For TypeScript running on Node.js, apply both rows. For Vault policies written in Terraform, apply both the Terraform and Vault rows. For other languages and frameworks, use their authoritative guidance for the versions the project supports. Across stacks, validate external inputs, make errors and resource ownership explicit, preserve public contracts, and test observable behavior. Use the repository's automated checks to verify the changed code where available.
 
+## Work test-first
+
+Drive every behavior change with a test written before the code. Follow the per-stack rules in [testing.md](testing.md) for how to write each kind of test.
+
+### Plan the tests
+
+1. Turn each acceptance criterion into one or more concrete test cases: input, action, expected observable result. Add the failure paths, edge cases, and compatibility boundaries the criterion implies. Record the list before editing production code; it is the implementation plan.
+2. Choose the lowest test level that proves each case: unit first, then integration where the behavior crosses a process, network, storage, or framework boundary, then contract tests for public APIs and schemas. Add end-to-end tests only when the project already has a harness for them.
+3. Reuse the project's test frameworks, fixtures, fakes, and helpers. Do not introduce a new test framework or mocking library without the ticket requiring it.
+
+### Red, green, refactor
+
+Work one test case or a small group of closely related cases at a time.
+
+1. **Red** — Write the test. Run it and confirm it fails **for the expected reason**: an assertion about the missing behavior, not a typo, an import error, or an unrelated failure. When the code under test does not exist yet, add the minimal signature or stub (returning a zero value or "not implemented" error) so the test compiles and fails on its assertion. Record the command and the failing assertion.
+2. **Green** — Write the smallest production change that makes the test pass. Run the test and confirm it passes. Run the surrounding package or module tests to catch regressions.
+3. **Refactor** — Remove duplication and clarify names in both test and production code with all tests green. Keep refactoring inside the ticket's scope.
+4. Repeat until every planned case is green, then run the full validation below.
+
+### Bug fixes
+
+1. Reproduce the bug with a failing regression test before touching production code. The test must fail on the unfixed code with the symptom from the ticket.
+2. Fix the bug and show the same test passing.
+3. Prove the test guards the fix: temporarily restore only the production files to the base revision while keeping the new test (before committing, `git stash push -- <production files>` then `git stash pop`; after committing, `git checkout <base-sha> -- <production files>` then `git checkout HEAD -- <production files>`). Confirm the test fails again, restore the fix, and confirm it passes. Report both runs. Leave the working tree exactly as it was before the check.
+
+### When test-first does not fit
+
+Some changes have no meaningful failing test: documentation, comments, pure formatting, dependency or version bumps with no behavior change, generated code, and configuration that no test harness can load. For these, state in the PR why test-first was not applied and what validation replaced it (for example `terraform plan` output, `helm template` diff, or a manual check). Exploratory spikes may be written without tests only if they are discarded before the real implementation starts test-first. Never skip the test because the change is small, urgent, or "obviously correct".
+
+### Keep the evidence
+
+For each acceptance criterion, keep: the test name, the red run (command and failing assertion), and the green run. For bug fixes, add the revert check. Put this in the PR **Validation** section and the handoff so the reviewer can verify it.
+
 ## Implement within guardrails
 
 - Keep each change traceable to the ticket. Avoid unrelated cleanup, broad refactoring, formatting churn, new dependencies, and public contract changes unless the ticket requires them. Flag an unavoidable scope expansion before implementing it.
@@ -46,7 +79,8 @@ For TypeScript running on Node.js, apply both rows. For Vault policies written i
 
 ## Validate the implementation
 
-- Check every acceptance criterion against the final diff. Add or update focused unit tests and integration tests where applicable. Cover the reported failure or expected behavior, relevant edge cases, and compatibility boundaries. Use the project's established tooling and fixtures.
+- Check every acceptance criterion against the final diff and confirm each one maps to at least one test that was red before the change and is green now. Cover the reported failure or expected behavior, failure paths, relevant edge cases, and compatibility boundaries. Use the project's established tooling and fixtures and the rules in [testing.md](testing.md).
+- Confirm no test was weakened to pass: no deleted or skipped tests, loosened assertions, raised timeouts, or broadened tolerances, unless the ticket requires it and the PR says why.
 - Run formatting, linting, type or build checks, unit and integration suites, coverage checks, and approved defensive security checks as applicable. Use the existing coverage configuration and threshold. Report measured coverage and the baseline or delta when available. Explain skipped or blocked checks and distinguish actual results from expected CI results.
 - Inspect the final diff and working tree before publishing. Check for secrets, unrelated changes, and accidental dependency or generated-file updates. Include required generated outputs when project conventions call for them.
 
@@ -66,7 +100,7 @@ Use this workflow when asked to evaluate or address review comments on an implem
 | **Disagree** | The concern or suggested change conflicts with verified behavior, the ticket, or an established contract. Cite evidence and explain the decision respectfully. |
 | **Clarify** | Missing or conflicting information prevents a decision. Ask a specific question and state what work it blocks. |
 
-4. After edits, re-evaluate each Fix on the revised diff and run the relevant regression checks. Confirm the ticket still passes. Mark any unresolved must-fix finding or failed required check as a blocker for the human. A deferred item remains unresolved unless the human accepts the tradeoff.
+4. Address each Fix test-first: when the finding describes wrong behavior, write a test that fails on the reviewed revision, then fix it. After edits, re-evaluate each Fix on the revised diff and run the relevant regression checks. Confirm the ticket still passes. Mark any unresolved must-fix finding or failed required check as a blocker for the human. A deferred item remains unresolved unless the human accepts the tradeoff.
 5. Give each finding its own response using the Markdown template below. Separate sections with blank lines in chat and in published replies. The original finding is visible in an inline thread. Add a **Review finding** section with a link when replying in a separate comment. After all responses, report the overall readiness verdict, revised SHA, and remaining follow-ups in the handoff.
 6. Act as the implementer in a separate session or agent context from the reviewer. Use the reviewer's thread IDs and reviewed SHA and keep the reviewer’s original findings intact. When authorized to post replies, post one coding-agent response per finding in its original inline thread. If the host supports only flat conversation comments for a finding, post a separate reply comment linking the original. Include the revised commit and focused validation evidence with each Fix. Verify replies and avoid duplicates. Otherwise provide one ready-to-post response per finding. Leave thread resolution, merge, and scope changes to the human. Hand the ticket, revised SHA, and thread links back to the reviewer for an independent re-review.
 
@@ -80,7 +114,7 @@ Use this workflow when asked to evaluate or address review comments on an implem
 
 **Changes** — Describe the focused fix and link the commit or changed code. If the finding did not result in an edit, explain the reason and next action.
 
-**Validation** — List the checks run and results, including anything pending or blocked.
+**Validation** — Name the test that covers the finding with its red and green runs, then list the other checks run and results, including anything pending or blocked.
 
 **Status** — State whether the finding is addressed, deferred, awaiting clarification, or blocked. Identify any remaining action.
 
@@ -96,6 +130,7 @@ Use these headings in the PR or MR description:
 - **High-level design** — Include a concise Mermaid diagram of the affected components and their interactions. Use a plain-text diagram if the host cannot render Mermaid.
 - **Low-level design** — Include a sequence, flow, or state diagram of the actual changed path, including a relevant failure path when applicable. Keep both diagrams proportional to the change.
 - **Compatibility and security** — Note contract changes, rollout implications, security controls touched, and relevant risks or constraints.
+- **Test-first evidence** — A table mapping each acceptance criterion to its tests, with the red run (failing assertion) and green run. For bug fixes, include the revert check. If test-first was not applied to part of the change, say which part and why.
 - **Validation** — List commands and results for formatting, unit tests, integration tests, coverage, and other applicable checks. Give skipped checks and their reasons.
 
 Finish with the PR or MR link when available, the branch and exact commit SHA when available, and any remaining decisions or verification gaps. Leave the change ready for independent review.
