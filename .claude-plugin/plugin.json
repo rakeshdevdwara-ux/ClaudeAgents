@@ -1,0 +1,14 @@
+{
+  "name": "dev-workflow-agents",
+  "version": "0.3.0",
+  "description": "Coding, code review, CI/CD, review-loop, and cross-repo release agents with Terraform, Helm, and Vault guidance.",
+  "skills": [
+    "./coding-agent",
+    "./cicd-agent",
+    "./review-loop",
+    "./cross-repo-release"
+  ],
+  "agents": [
+    "./claude-code/agents/code-reviewer.md"
+  ]
+}

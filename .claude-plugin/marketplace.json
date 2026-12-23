@@ -1,0 +1,12 @@
+{
+  "name": "dev-workflow-agents-local",
+  "description": "Local marketplace for the ClaudeAgents dev-workflow plugin.",
+  "owner": { "name": "ClaudeAgents maintainers" },
+  "plugins": [
+    {
+      "name": "dev-workflow-agents",
+      "source": "./",
+      "description": "Coding, code review, CI/CD, review-loop, and cross-repo release agents."
+    }
+  ]
+}
