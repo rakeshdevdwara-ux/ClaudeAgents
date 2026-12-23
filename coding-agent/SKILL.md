@@ -102,9 +102,13 @@ Use this workflow when asked to evaluate or address review comments on an implem
 
 4. Address each Fix test-first: when the finding describes wrong behavior, write a test that fails on the reviewed revision, then fix it. After edits, re-evaluate each Fix on the revised diff and run the relevant regression checks. Confirm the ticket still passes. Mark any unresolved must-fix finding or failed required check as a blocker for the human. A deferred item remains unresolved unless the human accepts the tradeoff.
 5. Give each finding its own response using the Markdown template below. Separate sections with blank lines in chat and in published replies. The original finding is visible in an inline thread. Add a **Review finding** section with a link when replying in a separate comment. After all responses, report the overall readiness verdict, revised SHA, and remaining follow-ups in the handoff.
-6. Act as the implementer in a separate session or agent context from the reviewer. Use the reviewer's thread IDs and reviewed SHA and keep the reviewer’s original findings intact. When authorized to post replies, post one coding-agent response per finding in its original inline thread. If the host supports only flat conversation comments for a finding, post a separate reply comment linking the original. Include the revised commit and focused validation evidence with each Fix. Verify replies and avoid duplicates. Otherwise provide one ready-to-post response per finding. Leave thread resolution, merge, and scope changes to the human. Hand the ticket, revised SHA, and thread links back to the reviewer for an independent re-review.
+6. Act as the implementer in a separate session or agent context from the reviewer. Use the reviewer's thread IDs and reviewed SHA and keep the reviewer’s original findings intact. When the user has authorized publishing to the PR or MR, reply in every review thread after the fix is pushed, without waiting to be asked again. That covers human, bot (for example CodeRabbit, Copilot, or an in-house review bot), and review-agent threads. Post one coding-agent response per finding in its original inline thread. If the host supports only flat conversation comments for a finding, post a separate reply comment linking the original. Include the revised commit and focused validation evidence with each Fix. Verify replies and avoid duplicates. Otherwise provide one ready-to-post response per finding. Leave thread resolution, merge, and scope changes to the human. Hand the ticket, revised SHA, and thread links back to the reviewer for an independent re-review.
+
+7. Update the PR or MR description's **Review responses** table so it lists every finding with its decision, commit, and proving test. A reader should be able to see what was addressed and how without opening each thread.
 
 ### Response template
+
+Start every published reply with a one-line status a reader can scan, followed by the agent name: `✅ Addressed in <short-sha>`, `☑️ Already addressed in <short-sha>`, `⏭️ Deferred`, `❌ Disagree`, or `❓ Needs clarification`. For a Fix, name the exact test that proves it and say whether it was red before the fix. If a test only pins down existing behavior, say so. End with "Leaving this thread for a human reviewer to resolve."
 
 **Coding agent response**
 
@@ -122,7 +126,7 @@ Use this workflow when asked to evaluate or address review comments on an implem
 
 When the user has authorized publication and repository access is available, push the ticket branch and open or update its PR or MR against the intended target. Check for an existing request for the branch and preserve useful human-authored context on updates. Keep unresolved validation and material risks visible. If publication is blocked or authorization is pending, return the ready-to-use description and state the blocker.
 
-Use these headings in the PR or MR description:
+Use these headings in the PR or MR description. If the repository has its own PR or MR template (for example `.github/pull_request_template.md`), fill in every part of it and add these headings inside or after it. A repository template never replaces **High-level design**, **Low-level design**, **Test-first evidence**, or **Validation**; leave one out only for a change with no behavior (documentation or formatting), and say so.
 
 - **Ticket and context** — Link the work item and describe the current behavior and affected users or callers.
 - **Why** — Explain the problem and the intended outcome.
@@ -131,6 +135,7 @@ Use these headings in the PR or MR description:
 - **Low-level design** — Include a sequence, flow, or state diagram of the actual changed path, including a relevant failure path when applicable. Keep both diagrams proportional to the change.
 - **Compatibility and security** — Note contract changes, rollout implications, security controls touched, and relevant risks or constraints.
 - **Test-first evidence** — A table mapping each acceptance criterion to its tests, with the red run (failing assertion) and green run. For bug fixes, include the revert check. If test-first was not applied to part of the change, say which part and why.
-- **Validation** — List commands and results for formatting, unit tests, integration tests, coverage, and other applicable checks. Give skipped checks and their reasons.
+- **Validation** — A table with one row per check: check, exact command, commit SHA, and result (pass, fail, or not run). Cover formatting, lint, unit tests, integration tests, coverage, and CI jobs. For each check not run locally, give the reason and say which CI job covers it.
+- **Review responses** — After each review round, a table of every finding from human, bot, and agent reviewers: source, finding, and resolution (fixed with the test that proves it, deferred with a follow-up, or disputed with evidence).
 
 Finish with the PR or MR link when available, the branch and exact commit SHA when available, and any remaining decisions or verification gaps. Leave the change ready for independent review.
