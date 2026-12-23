@@ -2,6 +2,54 @@
 
 On-demand agents for software development: coding, code review, CI/CD, a review loop, and cross-repo release. The language guidance covers Go, Java, Python, TypeScript, Node.js, Terraform, Helm, and Vault.
 
+## Engineering loop
+
+A Jira ticket goes through implementation, independent review, fixes, and re-review before a human approves it. The coding and review agents run in separate sessions, so the reviewer never grades its own work. The [review-loop skill](review-loop/SKILL.md) runs the whole loop; each agent can also be used on its own.
+
+```mermaid
+flowchart TD
+    J["Jira ticket<br/>acceptance criteria"] --> C1
+
+    subgraph impl ["1 · Implement"]
+        C1["Coding agent<br/>implements the ticket, runs tests,<br/>opens the PR"]
+    end
+
+    C1 -->|"PR + exact SHA"| R1
+
+    subgraph review ["2 · Review"]
+        R1["Review agent<br/>reviews the diff against the ticket<br/>using the Go, Terraform, Helm,<br/>Vault, and security checklists"]
+    end
+
+    R1 -->|"one comment per finding"| C2
+
+    subgraph fix ["3 · Address review comments"]
+        C2["Coding agent<br/>decides each finding:<br/>Fix · Already addressed · Defer ·<br/>Disagree · Clarify<br/>replies in each thread"]
+    end
+
+    C2 -->|"revised SHA"| R2
+
+    subgraph rereview ["4 · Re-review"]
+        R2["Review agent<br/>verifies each reply and fix<br/>on the revised SHA"]
+    end
+
+    R2 --> G{"All findings resolved<br/>and required checks green?"}
+    G -->|"No — findings remain"| C2
+    G -->|"No — CI failing"| CI["CI/CD agent<br/>diagnoses the failing check"]
+    CI -->|"pipeline fix or<br/>code defect handed back"| C2
+    G -->|"Yes"| H["Human approval<br/>approve · merge · deploy"]
+```
+
+| Step | Agent | Hands off |
+| --- | --- | --- |
+| 1. Implement | [Coding](coding-agent/SKILL.md) | Ticket, PR link, base SHA, candidate SHA, validation results |
+| 2. Review | [Code review](code-review-agent/REVIEW.md) | One finding per inline thread, reviewed SHA |
+| 3. Address comments | [Coding](coding-agent/SKILL.md) | A decision and reply per finding, revised SHA |
+| 4. Re-review | [Code review](code-review-agent/REVIEW.md) | A verdict per thread, remaining blockers |
+| Failing checks | [CI/CD](cicd-agent/SKILL.md) | Root cause, pipeline fix or handoff to the coding agent |
+| 5. Approve | Human | Approval, merge, deployment, thread resolution |
+
+The agents never approve, merge, or deploy. The loop runs one re-review by default; further passes happen only when findings remain or the human asks.
+
 ## Code review
 
 Use [the review prompt](code-review-agent/REVIEW.md) in Codex, Claude Code, Antigravity, or another assistant that accepts Markdown instructions. The same prompt works across projects and languages.
